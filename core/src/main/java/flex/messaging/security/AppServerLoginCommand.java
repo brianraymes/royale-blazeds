@@ -24,6 +24,7 @@ import jakarta.servlet.ServletConfig;
 import jakarta.servlet.http.HttpServletRequest;
 
 import flex.messaging.FlexContext;
+import flex.messaging.endpoints.websocket.WebSocketHandshake;
 import flex.messaging.io.MessageIOConstants;
 
 /**
@@ -47,7 +48,35 @@ public abstract class AppServerLoginCommand implements LoginCommand {
      */
     public boolean doAuthorization(Principal principal, List roles) throws SecurityException {
         HttpServletRequest request = FlexContext.getHttpRequest();
-        return (request != null) ? doAuthorization(principal, roles, request) : false;
+
+        if (request != null)
+            return doAuthorization(principal, roles, request);
+
+        WebSocketHandshake handshake = FlexContext.getWebSocketHandshake();
+        return handshake != null && doAuthorization(principal, roles, handshake);
+    }
+
+    /**
+     * Authorizes a message that arrived over a WebSocket, by the roles the container gave the user
+     * when the connection opened. Only the user who opened the connection is authorized this way.
+     *
+     * @param principal The principal being checked for authorization
+     * @param roles     A List of role names to check, all members should be strings
+     * @param handshake The handshake that opened the connection
+     * @return true if the principal opened the connection and belongs to at least one of the roles
+     */
+    protected boolean doAuthorization(Principal principal, List roles, WebSocketHandshake handshake) {
+        Principal connected = handshake.getUserPrincipal();
+
+        if (principal == null || connected == null || !principal.getName().equals(connected.getName()))
+            return false;
+
+        for (Object role : roles) {
+            if (handshake.isUserInRole((String) role))
+                return true;
+        }
+
+        return false;
     }
 
     protected boolean doAuthorization(Principal principal, List roles, HttpServletRequest request)

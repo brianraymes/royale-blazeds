@@ -266,6 +266,8 @@ public class HttpFlexSession extends FlexSession
             HttpServletRequest req = FlexContext.getHttpRequest();
             if (req != null && req.getAttribute(INVALIDATED_REQUEST) == null)
                 p = req.getUserPrincipal();
+            else if (req == null && FlexContext.getWebSocketHandshake() != null)
+                p = FlexContext.getWebSocketHandshake().getUserPrincipal();
         }
         return p;
     }
@@ -497,6 +499,13 @@ public class HttpFlexSession extends FlexSession
     // Private Methods
     //
     //--------------------------------------------------------------------------
+
+    /**
+     * @return The HttpSession this FlexSession wraps, or null if it has not been associated with one yet.
+     */
+    public HttpSession getHttpSession() {
+        return httpSession;
+    }
 
     /**
      * Associates a HttpSession with the FlexSession.

@@ -1397,8 +1397,11 @@ public class MessageBroker extends ManageableComponent {
         int operation = command.getOperation();
         if (operation == CommandMessage.LOGIN_OPERATION || operation == CommandMessage.LOGOUT_OPERATION) {
             serviceId = AUTHENTICATION_SERVICE_ID;
+            // Only an HTTP response can give the client the recreated session; LoginManager refuses
+            // such logins over WebSockets.
             recreateHttpFlexSessionAfterLogin = securitySettings.isRecreateHttpSessionAfterLogin()
-                    && operation == CommandMessage.LOGIN_OPERATION && FlexContext.getFlexSession() instanceof HttpFlexSession;
+                    && operation == CommandMessage.LOGIN_OPERATION && FlexContext.getFlexSession() instanceof HttpFlexSession
+                    && FlexContext.getHttpRequest() != null;
         } else {
             serviceId = destId != null ? destinationToService.get(destId) : null;
         }

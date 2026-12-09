@@ -41,6 +41,7 @@ public interface LogCategories {
     String ENDPOINT_STREAMING_NIO_AMF = "Endpoint.StreamingNIOAMF";
     String ENDPOINT_STREAMING_HTTP = "Endpoint.StreamingHTTP";
     String ENDPOINT_STREAMING_NIO_HTTP = "Endpoint.StreamingNIOHTTP";
+    String ENDPOINT_WEBSOCKET_AMF = "Endpoint.WebSocketAMF";
     String ENDPOINT_WEBSOCKET_NIO_AMF = "Endpoint.WebSocketNIOAMF";
     String ENDPOINT_TYPE = "Endpoint.Type";
 

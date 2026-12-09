@@ -66,6 +66,10 @@ public class TomcatLoginCommand extends AppServerLoginCommand implements Princip
             authorized = doAuthorization(principal, roles, request);
         } else {
             TomcatLogin login = TomcatLoginHolder.getLogin();
+            if (login == null && request == null && FlexContext.getWebSocketHandshake() != null) {
+                // Without the valve, a WebSocket message is authorized by the roles of its handshake.
+                return super.doAuthorization(principal, roles);
+            }
             if (login == null) {
                 SecurityException se =
                         new SecurityException(new PropertyStringResourceLoader(PropertyStringResourceLoader.VENDORS_BUNDLE));

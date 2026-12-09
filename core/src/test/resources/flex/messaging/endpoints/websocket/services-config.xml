@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+-->
+<services-config xmlns="http://www.adobe.com/2006/flex-enterprise-services">
+    <services>
+        <service id="message-service" class="flex.messaging.services.MessageService">
+            <adapters>
+                <adapter-definition id="actionscript" class="flex.messaging.services.messaging.adapters.ActionScriptAdapter" default="true"/>
+                <adapter-definition id="slow" class="flex.messaging.endpoints.websocket.SlowAdapter"/>
+            </adapters>
+
+            <default-channels>
+                <channel ref="websocket-amf"/>
+                <channel ref="amf"/>
+            </default-channels>
+
+            <destination id="chat"/>
+
+            <destination id="ordered"/>
+
+            <destination id="slow">
+                <adapter ref="slow"/>
+            </destination>
+
+            <destination id="admins">
+                <security>
+                    <security-constraint ref="admins"/>
+                </security>
+            </destination>
+
+            <destination id="auditors">
+                <security>
+                    <security-constraint>
+                        <auth-method>Custom</auth-method>
+                        <roles>
+                            <role>auditor</role>
+                        </roles>
+                    </security-constraint>
+                </security>
+            </destination>
+        </service>
+    </services>
+
+    <security>
+        <login-command class="flex.messaging.endpoints.websocket.ContainerLoginCommand" server="all"/>
+
+        <security-constraint id="admins">
+            <auth-method>Custom</auth-method>
+            <roles>
+                <role>admin</role>
+            </roles>
+        </security-constraint>
+    </security>
+
+    <channels>
+        <channel-definition id="amf" class="mx.messaging.channels.AMFChannel">
+            <endpoint url="http://{server.name}:{server.port}/{context.root}/messagebroker/amf" class="flex.messaging.endpoints.AMFEndpoint"/>
+        </channel-definition>
+
+        <channel-definition id="websocket-amf" class="mx.messaging.channels.WebSocketAMFChannel">
+            <endpoint url="ws://{server.name}:{server.port}/{context.root}/messagebroker/websocketamf" class="flex.messaging.endpoints.WebSocketAMFEndpoint"/>
+            <properties>
+                <max-concurrent-requests>2</max-concurrent-requests>
+                <server-to-client-heartbeat-millis>0</server-to-client-heartbeat-millis>
+                <send-timeout-millis>5000</send-timeout-millis>
+            </properties>
+        </channel-definition>
+    </channels>
+
+    <logging>
+        <target class="flex.messaging.log.ConsoleTarget" level="Warn">
+            <properties>
+                <prefix>[BlazeDS] </prefix>
+            </properties>
+            <filters>
+                <pattern>Endpoint.*</pattern>
+                <pattern>Message.*</pattern>
+            </filters>
+        </target>
+    </logging>
+</services-config>

@@ -25,6 +25,7 @@ import flex.messaging.FlexComponent;
 import flex.messaging.FlexContext;
 import flex.messaging.FlexSession;
 import flex.messaging.HttpFlexSession;
+import flex.messaging.MessageBroker;
 import flex.messaging.config.ConfigMap;
 import flex.messaging.config.ConfigurationException;
 import flex.messaging.config.SecurityConstraint;
@@ -58,6 +59,8 @@ public class LoginManager implements FlexComponent {
     private static final int LOGIN_REQ_FOR_AUTH = 10056;
     private static final int NO_BASIC_SECURITY = 10057;
     private static final int PER_CLIENT_ANT_APPSERVER = 10065;
+    private static final int NO_APPSERVER_LOGIN_OVER_WEBSOCKET = 10069;
+    private static final int NO_SESSION_RECREATING_LOGIN_OVER_WEBSOCKET = 10070;
 
     private LoginCommand loginCommand;
     private boolean perClientAuthentication;
@@ -213,6 +216,9 @@ public class LoginManager implements FlexComponent {
             }
 
             if (username != null && credentials != null) {
+                if (FlexContext.getHttpRequest() == null && FlexContext.getWebSocketHandshake() != null)
+                    checkWebSocketLogin();
+
                 Principal authenticated = loginCommand.doAuthentication(username, credentials);
 
                 if (authenticated == null) // Invalid login.
@@ -247,6 +253,31 @@ public class LoginManager implements FlexComponent {
                 se.setCode(SecurityException.CLIENT_AUTHENTICATION_CODE);
                 throw se;
             }
+        }
+    }
+
+    /**
+     * Refuses logins that need an HTTP request but arrived over a WebSocket: an application server
+     * logs a user in to an HTTP request, and recreating the session after login sends the client a
+     * new session cookie.
+     */
+    private void checkWebSocketLogin() {
+        Endpoint endpoint = FlexContext.getEndpoint();
+        Object[] endpointId = new Object[]{endpoint != null ? endpoint.getId() : "unknown"};
+        MessageBroker broker = FlexContext.getMessageBroker();
+
+        if (loginCommand instanceof AppServerLoginCommand) {
+            SecurityException se = new SecurityException();
+            se.setMessage(NO_APPSERVER_LOGIN_OVER_WEBSOCKET, endpointId);
+            se.setCode(SecurityException.CLIENT_AUTHENTICATION_CODE);
+            throw se;
+        }
+
+        if (broker != null && broker.getSecuritySettings().isRecreateHttpSessionAfterLogin()) {
+            SecurityException se = new SecurityException();
+            se.setMessage(NO_SESSION_RECREATING_LOGIN_OVER_WEBSOCKET, endpointId);
+            se.setCode(SecurityException.CLIENT_AUTHENTICATION_CODE);
+            throw se;
         }
     }
 

@@ -18,6 +18,7 @@ package flex.messaging;
 
 import flex.messaging.client.FlexClient;
 import flex.messaging.endpoints.Endpoint;
+import flex.messaging.endpoints.websocket.WebSocketHandshake;
 import flex.messaging.io.TypeMarshallingContext;
 import flex.messaging.security.LoginManager;
 
@@ -46,6 +47,7 @@ public class FlexContext {
     private static ThreadLocal<ServletConfig> servletConfigs = new ThreadLocal<ServletConfig>();
     private static ThreadLocal<Boolean> messageFromPeer = new ThreadLocal<Boolean>();
     private static ThreadLocal<MessageRoutedNotifier> messageRoutedNotifiers = new ThreadLocal<MessageRoutedNotifier>();
+    private static ThreadLocal<WebSocketHandshake> webSocketHandshakes = new ThreadLocal<WebSocketHandshake>();
     private static ServletConfig lastGoodServletConfig;
 
     private FlexContext() {
@@ -107,6 +109,7 @@ public class FlexContext {
         servletConfigs.remove();
         messageFromPeer.remove();
         messageRoutedNotifiers.remove();
+        webSocketHandshakes.remove();
 
         TypeMarshallingContext.clearThreadLocalObjects();
     }
@@ -329,6 +332,32 @@ public class FlexContext {
     }
 
     /**
+     * The handshake of the WebSocket connection the current message arrived on.
+     * Returns null if the client is not using a WebSocket channel; those use {@link #getHttpRequest()}.
+     * Available for users.
+     *
+     * @return WebSocketHandshake the current WebSocket handshake
+     */
+    public static WebSocketHandshake getWebSocketHandshake() {
+        return webSocketHandshakes != null ? webSocketHandshakes.get() : null;
+    }
+
+    /**
+     * Users should not call this.
+     *
+     * @param value The handshake of the current message's WebSocket connection.
+     */
+    public static void setThreadLocalWebSocketHandshake(WebSocketHandshake value) {
+        if (webSocketHandshakes == null)
+            return;
+
+        if (value == null)
+            webSocketHandshakes.remove();
+        else
+            webSocketHandshakes.set(value);
+    }
+
+    /**
      * Users should not call this.
      *
      * @return MessageRoutedNotifier object
@@ -436,6 +465,7 @@ public class FlexContext {
             servletConfigs = new ThreadLocal<ServletConfig>();
             messageFromPeer = new ThreadLocal<Boolean>();
             messageRoutedNotifiers = new ThreadLocal<MessageRoutedNotifier>();
+            webSocketHandshakes = new ThreadLocal<WebSocketHandshake>();
         }
     }
 
@@ -456,5 +486,6 @@ public class FlexContext {
         servletConfigs = null;
         messageFromPeer = null;
         messageRoutedNotifiers = null;
+        webSocketHandshakes = null;
     }
 }
