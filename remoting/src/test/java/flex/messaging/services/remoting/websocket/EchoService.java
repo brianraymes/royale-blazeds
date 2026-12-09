@@ -39,6 +39,11 @@ public class EchoService {
         throw new MessageException(why);
     }
 
+    /** Ends the caller's session, as a logout does. */
+    public void endSession() {
+        FlexContext.getFlexSession().invalidate();
+    }
+
     /** Tells which request header the call saw through its WebSocket handshake. */
     public String header(String name) {
         return FlexContext.getHttpRequest() == null ? FlexContext.getWebSocketHandshake().getHeader(name) : "over HTTP";

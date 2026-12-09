@@ -28,6 +28,13 @@
  * the connection with code 1008 (policy violation).
  * </p>
  * <p>
+ * A client that may not have a session yet first sends a session request: a GET to the endpoint's
+ * URL with the <code>http</code> or <code>https</code> scheme and the query parameter
+ * <code>session</code>, such as <code>https://example.com/app/messagebroker/websocketamf?session</code>.
+ * The server creates the session and answers with 204 (No Content); the session cookie comes with
+ * that response. Other plain HTTP requests are answered with 426 (Upgrade Required).
+ * </p>
+ * <p>
  * Because browsers send cookies with WebSocket handshakes from any page, the server only accepts
  * handshakes whose <code>Origin</code> matches its own host (the <code>Host</code> or
  * <code>X-Forwarded-Host</code> header), or one of the endpoint's <code>allowed-origins</code>.

@@ -226,6 +226,19 @@ public class WebSocketAMFEndpointTest {
     }
 
     @Test
+    public void sessionRequestsGiveTheSocketASession() throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(server.url(ENDPOINT_PATH + "?session")).openConnection();
+
+        assertEquals(204, connection.getResponseCode());
+
+        String cookie = connection.getHeaderField("Set-Cookie").split(";")[0];
+        try (Socket socket = server.openSocket(cookie, server.origin())) {
+            socket.send(packet("/1", ping(null)));
+            assertEquals("/1/onResult", socket.next().getBody(0).getTargetURI());
+        }
+    }
+
+    @Test
     public void sessionsStayAliveWhileConnected() throws Exception {
         HttpClient http = server.signIn();
         String sessionId = http.cookie.substring(http.cookie.indexOf('=') + 1);

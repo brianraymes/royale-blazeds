@@ -131,6 +131,11 @@ public class WebSocketAMFEndpoint extends AbstractEndpoint {
     /** The HTTP status for a plain request to a WebSocket URL. */
     private static final int SC_UPGRADE_REQUIRED = 426;
 
+    /**
+     * The query parameter of a session request, which a client sends before opening a socket.
+     */
+    public static final String SESSION_PARAMETER = "session";
+
     private int maxConcurrentRequests = 4;
 
     private int maxQueuedRequests = 100;
@@ -239,13 +244,22 @@ public class WebSocketAMFEndpoint extends AbstractEndpoint {
     }
 
     /**
-     * Plain HTTP requests can't use this endpoint; they're told to upgrade.
+     * Plain HTTP requests can't use this endpoint. A session request (a GET with the query parameter
+     * {@value #SESSION_PARAMETER}) is answered with 204 No Content: it only makes sure the client has
+     * a session, which MessageBrokerServlet creates, before it opens a socket. Other requests are told
+     * to upgrade (426).
      */
     @Override
     public void service(HttpServletRequest req, HttpServletResponse res) {
         super.service(req, res);
 
         try {
+            if ("GET".equals(req.getMethod()) && req.getParameter(SESSION_PARAMETER) != null) {
+                res.setHeader("Cache-Control", "no-store");
+                res.setStatus(HttpServletResponse.SC_NO_CONTENT);
+                return;
+            }
+
             res.setHeader("Upgrade", "websocket");
             res.sendError(SC_UPGRADE_REQUIRED);
         } catch (IOException ignore) {
